@@ -1,6 +1,6 @@
 {
   "type": "vector.function",
-  "description": "Synthesizes multi-dimensional library risk assessments and context-dependent weighting into a final probability distribution ranking candidate libraries from least risky to most risky. Takes independent dimensional scores and pattern detections, applies context-dependent weights, detects emergent risk patterns, applies disqualification logic, and produces a final probability distribution that reflects both honest uncertainty and clear differentiation in risk profiles.",
+  "description": "Synthesizes multi-dimensional library risk assessments into a final context-weighted probability distribution ranking candidate libraries by overall risk. Applies context-dependent dimensional weighting, pattern detection, disqualification logic, and evaluative principles to produce honest uncertainty for similar libraries and clear differentiation for meaningfully different risk profiles.",
   "input_schema": {
     "type": "object",
     "description": "Input for context-weighted holistic synthesis of library risk assessment",
