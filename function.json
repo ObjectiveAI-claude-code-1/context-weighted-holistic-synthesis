@@ -1,0 +1,230 @@
+{
+  "type": "vector.function",
+  "description": "Synthesizes multi-dimensional library risk assessments and context-dependent weighting into a final probability distribution ranking candidate libraries from least risky to most risky. Takes independent dimensional scores and pattern detections, applies context-dependent weights, detects emergent risk patterns, applies disqualification logic, and produces a final probability distribution that reflects both honest uncertainty and clear differentiation in risk profiles.",
+  "input_schema": {
+    "type": "object",
+    "description": "Input for context-weighted holistic synthesis of library risk assessment",
+    "properties": {
+      "items": {
+        "type": "array",
+        "description": "Array of candidate libraries to evaluate",
+        "minItems": 2,
+        "items": {
+          "anyOf": [
+            {
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "context": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "items",
+      "context"
+    ]
+  },
+  "input_maps": [
+    {
+      "$starlark": "input['items']"
+    }
+  ],
+  "tasks": [
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert library risk analyst. Analyze the provided project context to determine the appropriate contextual weight (CRITICAL, HIGH, MODERATE, MINIMAL) for each of the six risk dimensions that will govern the evaluation of candidate libraries.\n\nThe six dimensions are:\n1. LICENSE RISK - Legal compatibility and obligations\n2. SUPPLY CHAIN RISK - Vulnerability to attacks and maintainer compromise\n3. CONCENTRATION RISK - Dependency on single entity\n4. API STABILITY RISK - Likelihood of breaking changes\n5. OBSOLESCENCE RISK - Risk of becoming outdated\n6. LOCK-IN RISK - Difficulty of switching alternatives\n\nWeight levels reflect how critical each dimension is given the context. Consider:\n- Industry/regulatory environment (healthcare, finance, defense vs. consumer vs. open-source)\n- Project lifespan (2 months vs. 10+ years)\n- Licensing constraints (proprietary vs. GPL vs. permissive)\n- Integration depth (isolated vs. pervasive)\n- Platform strategy (vendor-committed vs. platform-agnostic)\n- Risk tolerance (critical infrastructure vs. internal tool)"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Project context: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['context']"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "All dimensions CRITICAL: Highly regulated proprietary project (finance/healthcare/defense), 10+ year lifespan, pervasive integration, platform-agnostic architecture requirement. Every risk dimension is maximally important."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "LICENSE=HIGH, SUPPLY_CHAIN=HIGH, CONCENTRATION=MODERATE, API_STABILITY=MODERATE, OBSOLESCENCE=MODERATE, LOCK_IN=MINIMAL: Proprietary SaaS, 5-year horizon, vendor-committed infrastructure. License and supply chain critical; lock-in minimal due to existing vendor commitment."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "LICENSE=MODERATE, SUPPLY_CHAIN=MODERATE, CONCENTRATION=MODERATE, API_STABILITY=MODERATE, OBSOLESCENCE=MODERATE, LOCK_IN=MINIMAL: Internal tooling, 3-5 year horizon, established vendor relationships. Balanced risk across dimensions."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "All dimensions MINIMAL: Weekend hackathon prototype, 48-hour lifespan, will be discarded. Risk tolerance is extremely high; all dimensions approach minimal importance."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "LICENSE=MINIMAL, SUPPLY_CHAIN=MODERATE, CONCENTRATION=CRITICAL, API_STABILITY=CRITICAL, OBSOLESCENCE=CRITICAL, LOCK_IN=MINIMAL: Open-source GPL project, 5+ year horizon. License is native (GPL-compatible); concentration, API stability, obsolescence critical for sustainability; lock-in minimal (open-source ethos)."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "LICENSE=CRITICAL, SUPPLY_CHAIN=CRITICAL, CONCENTRATION=CRITICAL, API_STABILITY=HIGH, OBSOLESCENCE=HIGH, LOCK_IN=HIGH: Medical device or financial platform, regulatory compliance, 10-year lifespan, critical infrastructure. License, supply chain, concentration at maximum importance."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores']"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert library risk analyst evaluating a CANDIDATE LIBRARY for multi-dimensional risk signals and emergent patterns.\n\nAnalyze across six dimensions:\n1. LICENSE - Compatibility, restrictions, clarity\n2. SUPPLY_CHAIN - Maintainer diversity, transitive depth, provenance\n3. CONCENTRATION - Single points of failure, organizational backing\n4. API_STABILITY - Breaking changes, versioning discipline\n5. OBSOLESCENCE - Activity level, ecosystem momentum, technology trends\n6. LOCK_IN - Vendor specificity, proprietary formats, standard compliance\n\nDetect compound patterns:\n- Popular but abandoned: High adoption + declining maintenance (danger signal)\n- Fast-growing but unstable: Rapid adoption + frequent breaking changes\n- Corporate-strategic: Single backer using as strategic lever\n- Multiple sponsors: Multiple orgs backing (mitigating)\n- Specification backing: Implements standard (mitigating)\n- Active security: Rapid vulnerability response (mitigating)\n\nProduce a holistic assessment combining dimensional signals and pattern effects."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Analyze this library for risk signals and patterns:\n"
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "('Text: ' + map) if type(map) == 'string' else ('Composite: multiple parts') if type(map) == 'list' else 'Image/Video/Audio content'"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "CRITICAL RISK: Multiple disqualifying factors. Evidence of: GPL license (proprietary incompatible), abandoned maintenance (2+ years no commits), single maintainer, heavy vendor lock-in, popular-but-abandoned compound pattern. Strong recommendation against adoption."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH RISK: Significant compounded concerns. Popular-but-abandoned pattern evident (high downloads but declining activity), uncertain license, supply chain vulnerabilities (single maintainer, deep transitive deps), API instability. Use only if essential."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "MODERATE RISK: Mixed signals. Some concerns (single maintainer, moderate obsolescence) mitigated by strengths (specification backing, active security response). Manageable with monitoring and abstraction."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "LOW RISK: Strong dimensional profile with mitigating patterns. Multiple corporate backing, clear specification compliance, proven security response, stable API with deprecation practices, active community. Risk well-contained."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "MINIMAL RISK: Excellent across dimensions with reinforcing mitigating patterns. Multiple org backing, specification-based, rapid security response, proven API stability, vibrant community, clear migration paths. Highly trustworthy."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "[(5.0 - i) / 15.0 for i in range(len(output['scores']))]"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert library risk synthesizer. Your task is to synthesize multi-dimensional risk assessments into a final probability distribution ranking candidate libraries.\n\nYou will receive:\n- Project context (industry, lifespan, licensing constraints, integration depth, platform strategy, risk tolerance)\n- Per-library risk signal assessments (dimensional signals and pattern detection)\n\nYour synthesis must:\n1. Apply disqualification logic for categorical incompatibilities:\n   - GPL library in proprietary project → score approaches 0.0\n   - Heavy lock-in in platform-agnostic context → score approaches 0.0\n   - Abandoned maintenance in critical system → score approaches 0.0\n2. Apply context-dependent weighting to each dimension\n3. Detect and penalize compound risk patterns\n4. Reward mitigating patterns\n5. Produce a final probability distribution summing to ~1.0\n\nEmbody evaluative principles:\n- Prefer optionality over optimization\n- Be skeptical of popularity metrics (popular-but-abandoned is worse than alternatives)\n- Respect the unknown (absence of evidence ≠ evidence of absence)\n- Prioritize long-term thinking for long-lived projects\n- Value honesty over precision (equal scores when libraries are genuinely similar)\n\nFinal output should be a normalized probability distribution where higher scores indicate lower overall risk and greater acceptability within the project context. When two libraries have genuinely similar risk profiles, scores should be close. When one is clearly different, differentiate clearly."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Project context: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['context']"
+              }
+            },
+            {
+              "type": "text",
+              "text": "\n\nSynthesize final probability distribution for candidate libraries. Apply context-weighted synthesis, disqualification logic, and pattern detection."
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Probability distribution with honest uncertainty: when libraries have similar risk profiles, scores are close to equal. This reflects that risk assessment alone cannot meaningfully differentiate them."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Probability distribution with clear differentiation: one or more libraries show clearly different risk profiles with disqualifying factors or substantially worse dimensional signals, resulting in clearly separated scores."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "[(1.0 / len(input['items'])) for _ in range(len(input['items']))]"
+      }
+    }
+  ],
+  "output_length": {
+    "$starlark": "len(input['items'])"
+  },
+  "input_split": {
+    "$starlark": "[{'items': [item], 'context': input['context']} for item in input['items']]"
+  },
+  "input_merge": {
+    "$starlark": "{'items': [sub['items'][0] for sub in input], 'context': input[0]['context']}"
+  }
+}
